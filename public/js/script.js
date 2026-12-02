@@ -2,6 +2,9 @@
 //connection request goes to backend/server
 const socket= io(); //returns an object when connection is established and that object is stored in socket
 
+const username=prompt("Enter your name:");
+socket.emit("set-username",username||"Anonymous");
+
 //get users latitude and longitude and send it to server
 if(navigator.geolocation){ 
   navigator.geolocation.watchPosition((position)=> {
@@ -30,12 +33,15 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
 const markers ={}
 
 socket.on("received-location",(data)=>{
-  const {id, latitude, longitude}=data;
+  const {id, latitude, longitude,username}=data;
   map.setView([latitude,longitude]);
   if(markers[id]){
     markers[id].setLatLng([latitude,longitude]);
   }else{
-    markers[id]=L.marker([latitude,longitude]).addTo(map);
+    markers[id]=L.marker([latitude,longitude]).addTo(map).bindTooltip(username,{   //bindTooltip(username) attaches a small text label to the marker
+      permanent:true,
+      direction:"top"
+    });
   }
 });
 

@@ -12,6 +12,8 @@ const server = http.createServer(app);
 //socketio() attaches socket.io to a plain Node.JS HTTP server listening on port 3000.
 const io= socketio(server); 
 
+const users={}; //Socket.IO ID : username
+
 app.set("view engine","ejs");
 app.use(express.static(path.join(__dirname,'public')));
 
@@ -23,13 +25,19 @@ app.use(express.static(path.join(__dirname,'public')));
 io.on("connection", function(socket){
   socket.on("send-location", function (data){
     //io.emit() broadcasts "received-location" to all connected clients
-    io.emit("received-location",{id: socket.id,...data}) 
+    io.emit("received-location",{id: socket.id,...data,username:users[socket.id]|| "Anonymous"}) 
   });
 
   //we don't need to manually emit a "disconnect" event from the client, Socket.IO handles it automatically  
   socket.on("disconnect",function(){
+    delete users[socket.id];
     io.emit("user-disconnected",socket.id);
-  })
+  });
+
+  socket.on("set-username",function(username){
+    users[socket.id]=username;
+    console.log("Username registered: ", username);
+  });
 })
 
 app.get("/",function(req,res){
