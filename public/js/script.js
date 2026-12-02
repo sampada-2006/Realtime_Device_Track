@@ -2,7 +2,15 @@
 //connection request goes to backend/server
 const socket= io(); //returns an object when connection is established and that object is stored in socket
 
-const username=prompt("Enter your name:");
+let username="";
+while(!username){
+  username=prompt("Enter your name:");
+  if(username===null){
+    username="Anonymous";
+  }else{
+    username=username.trim();
+  }
+}
 socket.emit("set-username",username||"Anonymous");
 
 //get users latitude and longitude and send it to server

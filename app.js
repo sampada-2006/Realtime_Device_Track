@@ -24,6 +24,7 @@ app.use(express.static(path.join(__dirname,'public')));
 
 io.on("connection", function(socket){
   socket.on("send-location", function (data){
+    console.log("Location received from:", users[socket.id] || "Anonymous");
     //io.emit() broadcasts "received-location" to all connected clients
     io.emit("received-location",{id: socket.id,...data,username:users[socket.id]|| "Anonymous"}) 
   });
@@ -37,6 +38,7 @@ io.on("connection", function(socket){
   socket.on("set-username",function(username){
     users[socket.id]=username;
     console.log("Username registered: ", username);
+    console.log("All connected users: ",users);
   });
 })
 
