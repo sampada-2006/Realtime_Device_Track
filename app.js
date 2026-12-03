@@ -14,6 +14,16 @@ const io= socketio(server);
 
 const users={}; //Socket.IO ID : username
 
+//color palette
+const markerColors=[
+  "#E74C3C",
+  "#3498DB",
+  "#2ECC71",
+  "#9B59B6",
+  "#F39C12",
+  "#1ABC9C"
+];
+let colorIndex=0;
 app.set("view engine","ejs");
 app.use(express.static(path.join(__dirname,'public')));
 
@@ -24,9 +34,11 @@ app.use(express.static(path.join(__dirname,'public')));
 
 io.on("connection", function(socket){
   socket.on("send-location", function (data){
+    const user=users[socket.id];
+
     console.log("Location received from:", users[socket.id] || "Anonymous");
     //io.emit() broadcasts "received-location" to all connected clients
-    io.emit("received-location",{id: socket.id,...data,username:users[socket.id]|| "Anonymous"}) 
+    io.emit("received-location",{id: socket.id,...data,username:user ? user.username : "Anonymous", color:user? user.color : "#3498DB"});
   });
 
   //we don't need to manually emit a "disconnect" event from the client, Socket.IO handles it automatically  
@@ -36,9 +48,14 @@ io.on("connection", function(socket){
   });
 
   socket.on("set-username",function(username){
-    users[socket.id]=username;
+    const color=markerColors[colorIndex%markerColors.length];
+    colorIndex++;
+    users[socket.id]={
+      username:username,
+      color:color
+    };
     console.log("Username registered: ", username);
-    console.log("All connected users: ",users);
+    console.log("Assigned color: ",color);
   });
 })
 

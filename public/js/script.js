@@ -41,12 +41,18 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
 const markers ={}
 
 socket.on("received-location",(data)=>{
-  const {id, latitude, longitude,username}=data;
+  const {id, latitude, longitude,username,color}=data;
   map.setView([latitude,longitude]);
   if(markers[id]){
     markers[id].setLatLng([latitude,longitude]);
   }else{
-    markers[id]=L.marker([latitude,longitude]).addTo(map).bindTooltip(username,{   //bindTooltip(username) attaches a small text label to the marker
+    markers[id]=L.circleMarker([latitude,longitude],{  //L.circleMarker() creates a circular marker whome we can customize
+      radius:10,
+      color:"white",
+      weight:2,
+      fillColor: color,
+      fillOpacity:0.9
+    }).addTo(map).bindTooltip(username,{   //bindTooltip(username) attaches a small text label to the marker
       permanent:true,
       direction:"top"
     });
