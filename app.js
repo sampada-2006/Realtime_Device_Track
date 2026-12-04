@@ -6,6 +6,11 @@ const http= require("http");
 
 const socketio=require("socket.io"); 
 
+const mongoose=require("mongoose");
+require("dotenv").config(); //loads the values from .env into process.env
+
+const Location=require("./models/Location");
+
 const server = http.createServer(app);
 
 //io is the main Socket.IO server instance.
@@ -33,15 +38,27 @@ app.use(express.static(path.join(__dirname,'public')));
 //Every connected client gets a unique socket ID
 
 io.on("connection", function(socket){
-  socket.on("send-location", function (data){
+  socket.on("send-location",async function (data){
     const user=users[socket.id];
 
-    console.log("Location received from:", users[socket.id] || "Anonymous");
+    const location= new Location({
+      socketId: socket.id,
+      username: user ? user.username : "Anonymous",
+      latitude: data.latitude,
+      longitude: data.longitude
+    });
+    try{
+      await location.save();
+      console.log("Location saved to MongoDB");
+    } catch(err){
+      console.log("Error saving location:", err);
+    }
     //io.emit() broadcasts "received-location" to all connected clients
     io.emit("received-location",{id: socket.id,...data,username:user ? user.username : "Anonymous", color:user? user.color : "#3498DB"});
   });
 
-  //we don't need to manually emit a "disconnect" event from the client, Socket.IO handles it automatically  
+  //we don't need to manually emit a "disconnect" event from the client, Socket.IO handles it automatically
+  //Disconnecting doesn't delete location history  
   socket.on("disconnect",function(){
     delete users[socket.id];
     io.emit("user-disconnected",socket.id);
@@ -63,4 +80,11 @@ app.get("/",function(req,res){
   res.render("index");
 });
 
-server.listen(3000,()=>{console.log("Server listening at http://localhost:3000");}); 
+//start server only when database is connected
+mongoose.connect(process.env.MONGO_URI).then(()=>{
+  console.log("Connected to mongoDB");
+  server.listen(3000,()=>{console.log("Server listening at http://localhost:3000");
+  }); 
+}).catch((err)=>{
+  console.log("MongoDB connection error:",err);
+});
